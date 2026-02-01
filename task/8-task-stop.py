@@ -1,22 +1,55 @@
 from task.app.main import run
 
-# TODO:
-#  Try `stop` parameter.
-#  `stop` (str or list[str]): Tells the AI to stop generating text when it encounters specific words or phrases.
-#  Like setting custom "end of response" triggers.
-#       Default: None
-#  User massage: Explain the key components of a Large Language Model architecture
+# Try `stop`: stop generation when encountering specific strings.
+# Prompt idea: "Explain the key components of a Large Language Model architecture"
 
-run(
-    deployment_name='gpt-4o',
-    print_only_content=True,
-    # TODO:
-    #  1. Use `stop` parameter with value "\n\n"
-    #  2. Use `stop` parameter with values ["**Embedding Layer**", "**Transformer Blocks**", "**Training**"]
-    #  3. Optional: Set `print_only_content` as False to see the full JSON and what is the `finish_reason`
-)
+AVAILABLE_MODELS = [
+    "gpt-4o",
+    "claude-3-7-sonnet@20250219",
+    "gemini-2.5-pro",
+]
 
-# With `stop` parameter we can stop content generation. It can be used for some policies/guardrails. For instance,
-# we are the company with the name `Pear` and we don't want that anybody will see in results that our competitor `Apple`
-# is cool (stop: ["Apple is cool", "Apple top"]).
-# The `finish_reason` will be set as `stop`. So, the users won't know what is the real reason why LLM has stopped generation.
+
+def select_model() -> str:
+    print("Select a model to use:")
+    for idx, name in enumerate(AVAILABLE_MODELS, start=1):
+        print(f"  [{idx}] {name}")
+    choice = input("Enter number (default 1): ").strip()
+    if not choice:
+        return AVAILABLE_MODELS[0]
+    try:
+        idx = int(choice)
+        if 1 <= idx <= len(AVAILABLE_MODELS):
+            return AVAILABLE_MODELS[idx - 1]
+    except ValueError:
+        pass
+    print("Invalid choice. Falling back to default model.")
+    return AVAILABLE_MODELS[0]
+
+
+def select_stop() -> str | list[str]:
+    print("Enter stop sequence(s). Use '|' to separate multiple values.")
+    print("Examples: \n  \\n\\n (double newline) \n  **Embedding Layer**|**Transformer Blocks**|**Training**")
+    choice = input("Stop value(s) (default \\n\\n): ").strip()
+    if not choice:
+        return "\n\n"
+    if "|" in choice:
+        parts = [p.strip() for p in choice.split("|") if p.strip()]
+        return parts if parts else "\n\n"
+    return choice
+
+
+if __name__ == "__main__":
+    model = select_model()
+    stop_val = select_stop()
+    print(f"Using: {model} with stop={stop_val}")
+    print("Tip: Set print_only_content=False to see finish_reason=stop.")
+    run(
+        deployment_name=model,
+        stop=stop_val,
+        print_request=True,
+        print_only_content=False,
+    )
+
+# With `stop`, you can enforce guardrails or policy stops.
+# The `finish_reason` becomes `stop`.

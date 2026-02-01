@@ -1,21 +1,57 @@
 from task.app.main import run
 
-# TODO:
-#  Try `frequency_penalty` parameter.
-#  Positive values penalize new tokens based on their existing frequency in the text so far, decreasing the model's
-#  likelihood to repeat the same line verbatim. Higher values == less repetitive text.
-#       Range: -2.0 to 2.0
-#       Default: 0.0
-#  User massage: Explain the water cycle in simple terms for children
+# Try `frequency_penalty` (range: -2.0..2.0). Higher reduces repetition.
+# Prompt idea: "Explain the water cycle in simple terms for children"
 
-run(
-    deployment_name='gpt-4o',
-    print_only_content=True,
-    # TODO:
-    #  Use `frequency_penalty` parameter with different range (-2.0 to 2.0).
-)
+AVAILABLE_MODELS = [
+    "gpt-4o",
+    "claude-3-7-sonnet@20250219",
+    "gemini-2.5-pro",
+]
 
-# Pay attention that when we set for `gpt-4o` frequency_penalty as -2.0 - the request is running too long,
-# and in the result we can get something strange (such as repetitive words in the end).
-# Copy the results and then check with separate request and ask LLM where is more repetitive blocks in texts.
-# For Anthropic and Gemini this parameter will be ignored
+
+def select_model() -> str:
+    print("Select a model to use:")
+    for idx, name in enumerate(AVAILABLE_MODELS, start=1):
+        print(f"  [{idx}] {name}")
+    choice = input("Enter number (default 1): ").strip()
+    if not choice:
+        return AVAILABLE_MODELS[0]
+    try:
+        idx = int(choice)
+        if 1 <= idx <= len(AVAILABLE_MODELS):
+            return AVAILABLE_MODELS[idx - 1]
+    except ValueError:
+        pass
+    print("Invalid choice. Falling back to default model.")
+    return AVAILABLE_MODELS[0]
+
+
+def select_frequency_penalty() -> float:
+    print("Choose frequency_penalty (-2.0..2.0). Higher = less repetition.")
+    choice = input("Enter value (default 0.0): ").strip()
+    if not choice:
+        return 0.0
+    try:
+        val = float(choice)
+        # Clamp to allowed range
+        return max(-2.0, min(2.0, val))
+    except ValueError:
+        print("Invalid number. Using 0.0.")
+        return 0.0
+
+
+if __name__ == "__main__":
+    model = select_model()
+    fp = select_frequency_penalty()
+    print(f"Using: {model} with frequency_penalty={fp}")
+    print("Tip: Compare repetition at low vs high penalties.")
+    run(
+        deployment_name=model,
+        frequency_penalty=fp,
+        print_request=True,
+        print_only_content=True,
+    )
+
+# Note: Extreme negative values may run longer or produce repetitive outputs.
+# For Anthropic and Gemini, `frequency_penalty` may be ignored.

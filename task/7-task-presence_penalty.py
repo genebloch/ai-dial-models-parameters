@@ -1,20 +1,56 @@
 from task.app.main import run
 
-# TODO:
-#  Try `presence_penalty` parameter.
-#  Positive values penalize new tokens based on whether they appear in the text so far, increasing the model's
-#  likelihood to talk about new topics. Higher values == more topic diversity.
-#       Range: -2.0 to 2.0
-#       Default: 0.0
-#  User massage: What is an entropy in LLM's responses?
+# Try `presence_penalty` (-2.0..2.0). Higher encourages new topics.
+# Prompt idea: "What is an entropy in LLM's responses?"
 
-run(
-    deployment_name='gpt-4o',
-    print_only_content=True,
-    # TODO:
-    #  Use `presence_penalty` parameter with different range (-2.0 to 2.0)
-)
+AVAILABLE_MODELS = [
+    "gpt-4o",
+    "claude-3-7-sonnet@20250219",
+    "gemini-2.5-pro",
+]
 
-# In the final result, we can see that the higher `presence_penalty` (2.0) the more LLM is trying to add topics that
-# somehow related to the main topic.
-# For Anthropic and Gemini this parameter will be ignored
+
+def select_model() -> str:
+    print("Select a model to use:")
+    for idx, name in enumerate(AVAILABLE_MODELS, start=1):
+        print(f"  [{idx}] {name}")
+    choice = input("Enter number (default 1): ").strip()
+    if not choice:
+        return AVAILABLE_MODELS[0]
+    try:
+        idx = int(choice)
+        if 1 <= idx <= len(AVAILABLE_MODELS):
+            return AVAILABLE_MODELS[idx - 1]
+    except ValueError:
+        pass
+    print("Invalid choice. Falling back to default model.")
+    return AVAILABLE_MODELS[0]
+
+
+def select_presence_penalty() -> float:
+    print("Choose presence_penalty (-2.0..2.0). Higher = more topic diversity.")
+    choice = input("Enter value (default 0.0): ").strip()
+    if not choice:
+        return 0.0
+    try:
+        val = float(choice)
+        # Clamp to allowed range
+        return max(-2.0, min(2.0, val))
+    except ValueError:
+        print("Invalid number. Using 0.0.")
+        return 0.0
+
+
+if __name__ == "__main__":
+    model = select_model()
+    pp = select_presence_penalty()
+    print(f"Using: {model} with presence_penalty={pp}")
+    print("Tip: Higher presence_penalty should broaden topic coverage.")
+    run(
+        deployment_name=model,
+        presence_penalty=pp,
+        print_request=True,
+        print_only_content=True,
+    )
+
+# For Anthropic and Gemini, `presence_penalty` may be ignored.
